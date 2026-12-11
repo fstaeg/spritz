@@ -34,13 +34,14 @@ nnlo_n3ll_qcd = {
     "file": f"{fw_path}/data/common/kfactor_N3LO_GenPart.root",
     "object": "kfactor_N3LO_GenPart",
     "name": "NNLO_N3LL_QCD",
-    "observable": "pt:rapidity:mll",  # qT, signed y_ll, m_ll
+    "observable": "pt:rapidity:mll",
 }
 nlo_ew = {
-    "file": f"{fw_path}/data/common/dy_ew_kfactor_3d.root",
-    "object": "ratio_correlated",  # NLO-EW / LO-EW, same-event reweighting
+    "file": f"{fw_path}/data/common/dy_ew_kfactor_LO_3d_mixedQCDEW.root",
+    "object": "ratio_correlated",
+    "variation_dict": {"mixed_up": "kfactor_ew_mixedUp", "mixed_down": "kfactor_ew_mixedDown"},
     "name": "NLO_EW",
-    "observable": "mll:absrapidity:costhetastar",  # Collins-Soper, pre-FSR leptons
+    "observable": "mll:absrapidity:costhetastar",
 }
 
 # SM samples
@@ -54,14 +55,15 @@ datasets = {
             "files": f"DYJetsToMuMu_M-{b}" if b!="50to100" else "DYJetsToMuMu",
             "task_weight": 8,
             "max_weight": 1e9,
+            "cap_theory_weights": True,
             "ho_corrections": [nnlo_n3ll_qcd, nlo_ew],
-            "exclude_from_datacard": True,
         } for b in dy_bins 
     },
     "DYtt": {
         "files": "DYJetsToTauTau",
         "task_weight": 8,
         "max_weight": 1e9,
+        "cap_theory_weights": True,
         "ho_corrections": [nnlo_n3ll_qcd, nlo_ew] 
     },
     "ST_s-channel": {
@@ -190,8 +192,6 @@ samples = {
             f"DYmm_MiNNLO_M-{b}" for b in dy_bins
         ],
         "is_signal": True
-        # "exclude_from_datacard": True,
-        #"stack": False
     },
 }
 
@@ -203,14 +203,7 @@ colors = {
     "VV": cmap_petroff[4],
     "DYtt": cmap_petroff[8],
     "DYmm_MiNNLO": cmap_petroff[9],
-    "DYmm_sm": cmap_petroff[9],
-    "DYmm": cmap_petroff[9]
 }
-
-# split_uncertainties = [
-#     {"name": "stat", "color": "tab:red", "alpha": 0.6},
-#     {"name": "PDF", "nuisances": ["PDF eigenvector *"], "color": "tab:blue", "alpha": 0.4},
-# ]
 
 # Define regions
 preselections = lambda events: (60 < events.mll)
@@ -240,8 +233,8 @@ variables = {
     "mll": {
         "func": lambda events: (events.Lepton[:, 0] + events.Lepton[:, 1]).mass,
         "axis": hist.axis.Variable([60,65,70,75,80,85,90,95,100,105,110,115,120,130,
-            140,150,160,170,180,190,200,220,240,260,280,300,325,350,375,400,425,450,
-            475,500,550,600,700,800,900,1000,1200,1400,1600,2000,3000], name="mll"),
+            140,150,160,170,180,190,200,220,240,260,280,300,325,350,375,400,450,500,
+            550,600,700,800,900,1000,1200,1400,1600,2000,3000], name="mll"),
         "blind_data": True,
         "label": "$m_{\\ell\\ell}$",
         "unit": "GeV",
@@ -255,41 +248,52 @@ variables = {
     },
     "mll_medium": {
         "func": lambda events: events.mll,
-        "axis": hist.axis.Variable([60,65,70,75,80,85,90,95,100,105,110,
-            115,120,130,140,150,160,170,180,190,200,220,240,260,280,300,325,350,375,
-            400,450,500], name="mll_medium"),
+        "axis": hist.axis.Variable([60,65,70,75,80,85,90,95,100,105,110,115,120,130,
+            140,150,160,170,180,190,200,220,240,260,280,300,325,350,375,400,450,500], 
+            name="mll_medium"),
         "label": "$m_{\\ell\\ell}$",
         "unit": "GeV",
         "xlog": True
     },
     "ptll": {
         "func": lambda events: (events.Lepton[:, 0] + events.Lepton[:, 1]).pt,
-        "axis": hist.axis.Variable([0,5,10,15,20,25,30,35,40,45,50,55,60,70,80,90,100,110,
-            120,140,160,180,200,225,250,275,300], name="ptll"),
-        "label": "$p_{T}^{\\ell\\ell$",
+        "axis": hist.axis.Variable([0,2,4,6,8,10,12,14,17,20,25,30,35,40,50,60,70,80,
+            100,120,140,170,200,250], name="ptll"),
+        "label": "$p_{T}^{\\ell\\ell}$",
         "unit": "GeV",
-        "xlog": True
     },
     "ptl1": {
         "func": lambda events: events.Lepton[:, 0].pt,
-        "axis": hist.axis.Variable([29,40,50,60,70,80,90,100,120,140,160,180,200,
-            225,250,300,350,400,500,700,1000], name="ptj1"),
-        "label": "$p_{T}^{j_{1}}$",
+        "axis": hist.axis.Variable([29,35,40,45,50,60,70,80,90,100,120,140,170,200,
+            250,300,400,700], name="ptl1"),
+        "label": "$p_{T}^{\\ell_{1}}$",
         "unit": "GeV",
         "xlog": True
     },
     "ptl2": {
         "func": lambda events: events.Lepton[:, 1].pt,
-        "axis": hist.axis.Variable([15,20,25,30,35,40,50,60,70,80,90,100,120,160,200,
-            250,300,400,500,700], name="ptl2"),
+        "axis": hist.axis.Variable([15,20,25,30,35,40,45,50,60,70,80,90,100,140,200,
+            300,500], name="ptl2"),
         "label": "$p_{T}^{\\ell_{2}}$",
         "unit": "GeV",
         "xlog": True
     },
+    "etal1": {
+        "func": lambda events: events.Lepton[:, 0].eta,
+        "axis": hist.axis.Regular(40, -2.4, 2.4, name="etal1"),
+        "label": "$|\\eta_{\\ell_{1}}|$",
+        "unit": "GeV"
+    },
+    "etal2": {
+        "func": lambda events: events.Lepton[:, 1].eta,
+        "axis": hist.axis.Regular(40, -2.4, 2.4, name="etal2"),
+        "label": "$|\\eta_{\\ell_{2}}|$",
+        "unit": "GeV"
+    },
     "ptj1": {
         "func": lambda events: ak.fill_none(ak.pad_none(events.Jet, 1)[:, 0].pt, -1),
-        "axis": hist.axis.Variable([20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,55,
-            60,65,70,80,90,100,120,140,170,200], name="ptj1"),
+        "axis": hist.axis.Variable([20,22,24,26,28,31,34,37,40,44,48,52,56,60,65,70,
+            80,90,100,120,150], name="ptj1"),
         "label": "$p_{T}^{j_{1}}$",
         "unit": "GeV",
         "xlog": True
@@ -559,12 +563,13 @@ nuisances = lumi_nuis | {
         "samples": mc_samples,
         "kind": "weight"
     },
-    "Muon Scale and Resolution": {
-        "name": "mu_scale_res",
+    "Muon Scale and Resolution Combined": {
+        "name": "mu_scale_res_combined",
         "type": "group",
         "samples": [],
         "nuisances": ["Muon Scale Corrections high pT", "Muon Resolution Corrections high pT", 
-            "Rochester Resolution Corrections", "Rochester Scale Corrections"]
+            *[f"Muon Rochester Scale Corrections, Set {i}" for i in range(2,5)], 
+            "Muon Rochester Resolution Corrections"]
     },
     "Muon Scale Corrections high pT": {
         "name": "mu_scale_highpt",
@@ -583,8 +588,18 @@ nuisances = lumi_nuis | {
         "kind": "hessian",
         "tag": "mu_res_highpt_syst"
     },
-    "Rochester Resolution Corrections": {
-        "name": "rochester_res",
+    **{
+        f"Muon Rochester Scale Corrections, Set {i}": {
+            "name": f"mu_scale_rochester_set{i}",
+            "type": "shape",
+            "kinematic": True,
+            "kind": "mirror",
+            "samples": all_samples,
+            "tag": f"rochester_set{i}",
+        } for i in range(2,5)
+    },
+    "Muon Rochester Resolution Corrections": {
+        "name": "mu_res_rochester",
         "type": "shape",
         "value": 3.,
         "kinematic": True,
@@ -592,31 +607,28 @@ nuisances = lumi_nuis | {
         "kind": "hessian",
         "tag": "rochester_res"
     },
-    "Rochester Scale Corrections": {
-        "name": "rochester_syst",
-        "type": "shape",
-        "kinematic": True,
-        "kind": "square",
-        "samples": all_samples,
-        "variations": [
-            {"label": f"rochester_set{i}", "tag": f"rochester_set{i}"} for i in range(2,5)
-        ]
-    },
     #############
     # Theory
     #############
-    "NLO EW correction": {
+    "NLO EW correction (stat)": {
         "name": "NLO_EW",
         "type": "shape",
         "kinematic": False,
         "samples": ["DYmm_MiNNLO", "DYtt"],
         "kind": "weight"
     },
-    "NNLO+N3LL QCD correction": {
+    "NNLO+N3LL QCD correction (stat)": {
         "name": "NNLO_N3LL_QCD",
         "type": "shape",
         "kinematic": False,
-        "samples": ["DYmm_MiNNLO"],
+        "samples": ["DYmm_MiNNLO", "DYtt"],
+        "kind": "weight"
+    },
+    "Mixed EW x QCD correction": {
+        "name": "NLO_EW_mixed",
+        "type": "shape",
+        "kinematic": False,
+        "samples": ["DYmm_MiNNLO", "DYtt"],
         "kind": "weight"
     },
     "Top $p_{T}$ corr.": {
@@ -705,6 +717,12 @@ nuisances = lumi_nuis | {
         "samples": [],
         "nuisances": ["QCDScale_muF_DY", "QCDScale_muF_TT", "QCDScale_muF_ST", "QCDScale_muF_VV"]
     },
+    "QCDScale_muRmuF_combined": {
+        "name": "QCDScale_muRmuF_combined",
+        "type": "group",
+        "samples": [],
+        "nuisances": ["QCDScale_muRmuF_DY", "QCDScale_muRmuF_TT", "QCDScale_muRmuF_ST", "QCDScale_muRmuF_VV"]
+    },
     "QCDScale_muR_DY": {
         "name": "QCDScale_muR_DY",
         "type": "shape",
@@ -721,6 +739,15 @@ nuisances = lumi_nuis | {
         "kind": "updown",
         "tag_up": "QCDScale_muF_up",
         "tag_down": "QCDScale_muF_down",
+        "samples": ["DYmm_MiNNLO", "DYtt"],
+    },
+    "QCDScale_muRmuF_DY": {
+        "name": "QCDScale_muRmuF_DY",
+        "type": "shape",
+        "kinematic": False,
+        "kind": "updown",
+        "tag_up": "QCDScale_muRmuF_up",
+        "tag_down": "QCDScale_muRmuF_down",
         "samples": ["DYmm_MiNNLO", "DYtt"],
     },
     "QCDScale_muR_TT": {
@@ -741,6 +768,15 @@ nuisances = lumi_nuis | {
         "tag_down": "QCDScale_muF_down",
         "samples": ["TT"],
     },
+    "QCDScale_muRmuF_TT": {
+        "name": "QCDScale_muRmuF_TT",
+        "type": "shape",
+        "kinematic": False,
+        "kind": "updown",
+        "tag_up": "QCDScale_muRmuF_up",
+        "tag_down": "QCDScale_muRmuF_down",
+        "samples": ["TT"],
+    },
     "QCDScale_muR_ST": {
         "name": "QCDScale_muR_ST",
         "type": "shape",
@@ -759,6 +795,15 @@ nuisances = lumi_nuis | {
         "tag_down": "QCDScale_muF_down",
         "samples": ["Single_Top"],
     },
+    "QCDScale_muRmuF_ST": {
+        "name": "QCDScale_muRmuF_ST",
+        "type": "shape",
+        "kinematic": False,
+        "kind": "updown",
+        "tag_up": "QCDScale_muRmuF_up",
+        "tag_down": "QCDScale_muRmuF_down",
+        "samples": ["Single_Top"],
+    },
     "QCDScale_muR_VV": {
         "name": "QCDScale_muR_VV",
         "type": "shape",
@@ -775,6 +820,15 @@ nuisances = lumi_nuis | {
         "kind": "updown",
         "tag_up": "QCDScale_muF_up",
         "tag_down": "QCDScale_muF_down",
+        "samples": ["VV"],
+    },
+    "QCDScale_muRmuF_VV": {
+        "name": "QCDScale_muRmuF_VV",
+        "type": "shape",
+        "kinematic": False,
+        "kind": "updown",
+        "tag_up": "QCDScale_muRmuF_up",
+        "tag_down": "QCDScale_muRmuF_down",
         "samples": ["VV"],
     },
     #############
@@ -905,16 +959,20 @@ nuisances = lumi_nuis | {
         "name": "JES_JER_combined",
         "type": "group",
         "samples": [],
-        "nuisances": ["JER", "JES_Absolute_2018", "JES_Absolute", "JES_BBEC1_2018", "JES_BBEC1", 
-            "JES_EC2_2018", "JES_EC2", "JES_FlavorQCD", "JES_HF_2018", "JES_HF", "JES_RelativeBal", 
-            "JES_RelativeSample_2018"]
+        "nuisances": [
+            "JER_2018", "JES_Absolute_2018", "JES_Absolute", "JES_BBEC1_2018", 
+            "JES_BBEC1", "JES_EC2_2018", "JES_EC2", "JES_FlavorQCD", "JES_HF_2018", 
+            "JES_HF", "JES_RelativeBal", "JES_RelativeSample_2018"
+        ]
     },
-    "JER": {
-        "name": "JER",
+    "JER_2018": {
+        "name": "JER_2018",
         "type": "shape",
         "kinematic": True,
         "samples": mc_samples,
-        "kind": "weight"
+        "kind": "updown",
+        "tag_up": "JER_up",
+        "tag_down": "JER_down",
     },
     "JES_Absolute_2018": {
         "name": "JES_Absolute_2018",
@@ -1007,11 +1065,9 @@ nuisances = lumi_nuis | {
         "name": "fakes_model",
         "type": "shape",
         "kinematic": False,
-        "kind": "envelope",
+        "kind": "mirror",
+        "tag": "fakes_model",
         "samples": all_samples,
-        "variations": [
-            {"label": "fakes_model", "tag": "fakes_model"}
-        ],
     },
 }
 
@@ -1025,94 +1081,169 @@ corrections = {
         "name": "prefireWeightMuon",
         "kinematic": False,
         "samples": mc_samples,
-        "related_nuisances": ["L1 pre-firing corr. Muon (stat, 2018)", "L1 pre-firing corr. Muon (syst)"]
+        "related_nuisances": [
+            "L1 pre-firing corr. Muon (stat, 2018)", "L1 pre-firing corr. Muon (syst)"
+        ]
     },
     "L1 pre-firing corr. ECAL": {
         "name": "prefireWeightECAL",
         "kinematic": False,
         "samples": mc_samples 
     },
+    "L1 pre-firing corr. Combined": {
+        "name": "prefireWeight_combined",
+        "kinematic": False,
+        "samples": mc_samples,
+        "related_nuisances": [
+            "L1 pre-firing corr. Muon (stat, 2018)", "L1 pre-firing corr. Muon (syst)",
+            "L1 pre-firing corr. ECAL"
+        ]
+    },
     "Trigger SF high pT": { 
         "name": "mu_trig_highpt",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon Trigger SF high pT (stat, 2018)", "Muon Trigger SF high pT (syst, 2018)"
+        ]
     },
     "Trigger SF medium pT": { 
         "name": "mu_trig_lowpt",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon Trigger SF medium pT (stat, 2018)", "Muon Trigger SF medium pT (syst, 2018)"
+        ]
     },
     "Trigger SF combined": { 
         "name": "mu_trig_combined",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon Trigger SF medium pT (stat, 2018)", "Muon Trigger SF medium pT (syst, 2018)",
+            "Muon Trigger SF high pT (stat, 2018)", "Muon Trigger SF high pT (syst, 2018)"
+        ]
     },
-    "Muon Reco SF high pT": { 
+    "Muon Reco SF high pT": {
         "name": "mu_reco_highpt",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon Reco SF high pT (stat, 2018)", "Muon Reco SF high pT (syst)"
+        ]
     },
     "Muon Reco SF medium pT": { 
         "name": "mu_reco_lowpt",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon Reco SF medium pT (stat, 2018)", "Muon Reco SF medium pT (syst)"
+        ]
     },
     "Muon Reco SF combined": { 
         "name": "mu_reco_combined",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon Reco SF medium pT (stat, 2018)", "Muon Reco SF medium pT (syst)",
+            "Muon Reco SF high pT (stat, 2018)", "Muon Reco SF high pT (syst)"
+        ]
     },
     "Muon ID SF high pT": { 
         "name": "mu_id_highpt",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon ID SF high pT (stat, 2018)", "Muon ID SF high pT (syst)"
+        ]
     },
     "Muon ID SF medium pT": { 
         "name": "mu_id_lowpt",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon ID SF medium pT (stat, 2018)", "Muon ID SF medium pT (syst)"
+        ]
     },
     "Muon ID SF combined": { 
         "name": "mu_id_combined",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon ID SF medium pT (stat, 2018)", "Muon ID SF medium pT (syst)",
+            "Muon ID SF high pT (stat, 2018)", "Muon ID SF high pT (syst)"
+        ]
     },
     "Muon Iso SF high pT": { 
         "name": "mu_iso_highpt",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon Iso SF high pT (stat, 2018)", "Muon Iso SF high pT (syst)"
+        ]
     },
     "Muon Iso SF medium pT": { 
         "name": "mu_iso_lowpt",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon Iso SF medium pT (stat, 2018)", "Muon Iso SF medium pT (syst)"
+        ]
     },
     "Muon Iso SF combined": { 
         "name": "mu_iso_combined",
         "kinematic": False,
-        "samples": mc_samples 
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon Iso SF medium pT (stat, 2018)", "Muon Iso SF medium pT (syst)",
+            "Muon Iso SF high pT (stat, 2018)", "Muon Iso SF high pT (syst)"
+        ]
     },
-    "Rochester corr.": { 
+    "Muon Reco, ID, Iso SF combined": { 
+        "name": "mu_sf_combined",
+        "kinematic": False,
+        "samples": mc_samples,
+        "related_nuisances": [
+            "Muon Reco SF medium pT (stat, 2018)", "Muon Reco SF medium pT (syst)",
+            "Muon Reco SF high pT (stat, 2018)", "Muon Reco SF high pT (syst)",
+            "Muon ID SF medium pT (stat, 2018)", "Muon ID SF medium pT (syst)",
+            "Muon ID SF high pT (stat, 2018)", "Muon ID SF high pT (syst)",
+            "Muon Iso SF medium pT (stat, 2018)", "Muon Iso SF medium pT (syst)",
+            "Muon Iso SF high pT (stat, 2018)", "Muon Iso SF high pT (syst)"
+        ]
+    },
+    "Muon Rochester Scale Corrections": { 
         "name": "rochester",
         "kinematic": True,
         "samples": all_samples, 
-        "related_nuisances": ["Rochester Scale Corrections"]
+        "related_nuisances": [
+            f"Muon Rochester Scale Corrections, Set {i}" for i in range(2,5)
+        ]
     },
     "NLO EW correction": { 
         "name": "NLO_EW",
         "kinematic": False,
-        "samples": ["DYmm_MiNNLO", "DYtt"] 
+        "samples": ["DYmm_MiNNLO", "DYtt"],
+        "related_nuisances": [
+            "NLO EW correction (stat)", "Mixed EW x QCD correction"
+        ],
     },
     "NNLO+N3LL QCD correction": {
         "name": "NNLO_N3LL_QCD",
         "kinematic": False,
-        "samples": ["DYmm_MiNNLO"]
+        "samples": ["DYmm_MiNNLO", "DYtt"],
+        "related_nuisances": [
+            "NNLO+N3LL QCD correction (stat)"
+        ],
     },
     "All HO corrections": {
         "name": "ho",
         "kinematic": False,
         "samples": ["DYmm_MiNNLO", "DYtt"],
-        "related_nuisances": ["NLO EW correction", "NNLO+N3LL QCD correction"],
+        "related_nuisances": [
+            "NLO EW correction (stat)", "NNLO+N3LL QCD correction (stat)", 
+            "Mixed EW x QCD correction"
+        ],
     },
     "Top $p_{T}$ corr.": {
         "name": "tt_ptrw",
@@ -1128,21 +1259,27 @@ corrections = {
         "name": "btagSF",
         "kinematic": False,
         "samples": mc_samples,
-        "related_nuisances": ["btagSF_bc_correlated", "btagSF_bc_2018",
-            "btagSF_light_correlated", "btagSF_light_2018"] 
+        "related_nuisances": [
+            "btagSF_bc_correlated", "btagSF_bc_2018", "btagSF_light_correlated", 
+            "btagSF_light_2018"
+        ] 
     },
     "JES+JER": {
         "name": "JES_JER",
         "kinematic": True,
         "samples": all_samples,
-        "related_nuisances": ["JER", "JES_Absolute", "JES_Absolute_2018", "JES_BBEC1", "JES_BBEC1_2018",
-            "JES_EC2", "JES_EC2_2018", "JES_FlavorQCD", "JES_HF", "JES_HF_2018", "JES_RelativeBal", 
-            "JES_RelativeSample_2018"]
+        "related_nuisances": [
+            "JER_2018", "JES_Absolute", "JES_Absolute_2018", "JES_BBEC1", 
+            "JES_BBEC1_2018", "JES_EC2", "JES_EC2_2018", "JES_FlavorQCD", 
+            "JES_HF", "JES_HF_2018", "JES_RelativeBal", "JES_RelativeSample_2018"
+        ]
     },
     "Fakes transfer factor": { 
         "name": "fakes",
         "kinematic": False,
         "samples": all_samples,
-        "related_nuisances": ["Fakes transfer factor: Fit", "Fakes transfer factor: Model"] 
+        "related_nuisances": [
+            "Fakes transfer factor: Fit", "Fakes transfer factor: Model"
+        ] 
     },
 }

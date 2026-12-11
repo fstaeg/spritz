@@ -233,6 +233,7 @@ def process(events, **kwargs):
     subsamples = kwargs.get("subsamples", {})
     eft_reweighting = kwargs.get("eft_reweighting", None)
     max_weight = kwargs.get("max_weight", None)
+    cap_theory_weights = kwargs.get("cap_theory_weights", False)
     genmatching_nlep = kwargs.get("genmatching_nlep", 2)
     ho_corrections = kwargs.get("ho_corrections", [])
     do_h2erratum_rwgt = kwargs.get("h2erratum_rwgt", False)
@@ -383,7 +384,7 @@ def process(events, **kwargs):
 
         # Theory unc.
         if do_theory_variations:
-            events, variations = theory_unc(events, variations)
+            events, variations = theory_unc(events, variations, cap_theory_weights)
 
     ##################################################
 
