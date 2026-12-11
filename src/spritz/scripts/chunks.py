@@ -13,19 +13,12 @@ DEFAULT_CHUNK_SIZE = 100_000
 
 
 def global_excluded_files_path(era):
-    """Era-wide skip list, kept next to samples.json so every config of
-    that era uses it without copying it around."""
     return f"{get_fw_path()}/data/{era}/samples/excluded_files.json"
 
 
 def load_excluded_paths(paths=(EXCLUDED_FILES_PATH,)):
-    """Raw file paths to drop before ever building a chunk for them: the union
-    of the given lists, by default the era-wide data/<era>/samples/excluded_files.json
-    (see get_files) and the optional per-config excluded_files.json. Typical
-    entries are files a survey found with a corrupted/incomplete reweight
-    branch, or files that repeat the events of another production of the same
-    sample. A missing list is a no-op. Format: [{"path": "root://...", ...}, ...]
-    (extra keys, e.g. why a path is excluded, are ignored here)."""
+    """files with a corrupted/incomplete reweight branch, 
+    or with duplicate events"""
     excluded = set()
     for path in paths:
         if path and os.path.isfile(path):
@@ -76,7 +69,16 @@ def parse_ho_corrections(argument):
     weights_err = np.sqrt(h.variances())
     edges = [ax.edges for ax in h.axes]
 
-    return weights, weights_err, edges
+    if "variation_dict" in argument.keys():
+        weights_variations = {}
+        for k,v in argument["variation_dict"].items():
+            obj = f[v]
+            h_variation = obj.to_boost()
+            weights_variations[k] = h_variation.values()
+    else:
+        weights_variations = None
+
+    return weights, weights_err, edges, weights_variations
     
     
 def create_chunks(datasets, chunk_size=DEFAULT_CHUNK_SIZE):
@@ -88,10 +90,12 @@ def create_chunks(datasets, chunk_size=DEFAULT_CHUNK_SIZE):
         ho_corrections = datasets[dataset].get("ho_corrections", False)
         if ho_corrections:
             for idx, h__ in enumerate(ho_corrections):
-                w, w_e, e = parse_ho_corrections(h__)
+                w, w_e, e, v = parse_ho_corrections(h__)
                 ho_corrections[idx]["weight"] = w 
                 ho_corrections[idx]["weight_err"] = w_e
                 ho_corrections[idx]["edges"] = e
+                if v is not None:
+                    ho_corrections[idx]["variations"] = v
                 
         dataset_dict = {
             k: v

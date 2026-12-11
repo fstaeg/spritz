@@ -102,4 +102,10 @@ def HO_reweight(events, variations, correction):
     variations.register_variation([name], f"{name}_down")
     variations.register_variation([name], f"{name}_before")
 
+    if "variations" in correction.keys():
+        for k,v in correction["variations"].items():
+            varied_weights = np.where(valid, v[tuple(indices)], 1.0)
+            events[f"{name}_{name}_{k}"] = varied_weights
+            variations.register_variation([name], f"{name}_{k}")
+
     return events, variations
