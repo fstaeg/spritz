@@ -28,22 +28,15 @@ def prefireweight(events, variations):
                 format_rule=lambda _, var_name: var_name,
             )
 
-        # events["prefireWeight"] = events.L1PreFiringWeight.Nom
-        # events["prefireWeight_up"] = events.L1PreFiringWeight.Up
-        # events["prefireWeight_down"] = events.L1PreFiringWeight.Dn
-        
-        # events["prefireWeight_before"] = ak.ones_like(events.L1PreFiringWeight.Nom)
+        events["prefireWeight_combined_before"] = ak.ones_like(events.weight)
+        variations.register_variation(
+            columns=["prefireWeightMuon", "prefireWeightECAL"],
+            variation_name="prefireWeight_combined_before",
+            format_rule=lambda _, var_name: var_name,
+        )
 
-        # for tag in ["up", "down", "before"]:
-        #     variations.register_variation(
-        #         columns=["prefireWeight"],
-        #         variation_name=f"prefireWeight_{tag}",
-        #         format_rule=lambda _, var_name: var_name,
-        #     )
     else:
         events["prefireWeightMuon"] = ak.ones_like(events.weight)
         events["prefireWeightECAL"] = ak.ones_like(events.weight)
-        # events["prefireWeight"] = ak.ones_like(events.weight)
-
 
     return events, variations

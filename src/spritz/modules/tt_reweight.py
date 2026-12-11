@@ -22,7 +22,7 @@ def tt_reweight(events, variations):
         ak.ones_like(events.weight)
     )
 
-    topPtWeight_err = np.abs(events.topPtWeight - ak.ones_like(events.weight))
+    topPtWeight_err = events.topPtWeight - ak.ones_like(events.weight)
     events["topPtWeight_tt_ptrw_up"] = events.topPtWeight + topPtWeight_err
     events["topPtWeight_tt_ptrw_down"] = events.topPtWeight - topPtWeight_err
     events["topPtWeight_tt_ptrw_before"] = ak.ones_like(events.weight)

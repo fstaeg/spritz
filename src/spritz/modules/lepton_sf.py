@@ -138,4 +138,15 @@ def lepton_sf(events, variations, ceval_lowpt, ceval_highpt, cfg, components=Non
                 )
             variations.register_variation([column], var_name)
 
+    vary_columns = list()
+    var_name_combined = "mu_sf_combined_before"
+    
+    for sf in sfs_dict:
+        column = sfs_dict[sf]["column"]
+        vary_columns.append(column)
+        varied_col_combined = format_varied_column(column, var_name_combined)
+        events[varied_col_combined] = ak.ones_like(events.weight)
+    
+    variations.register_variation(vary_columns, var_name_combined)
+
     return events, variations
