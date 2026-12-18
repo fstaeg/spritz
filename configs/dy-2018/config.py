@@ -337,7 +337,7 @@ fakes_dict = {
         s for s in mc_samples if not (samples[s].get("is_smeft"))
     ],
     "nuisances": [
-        "Fakes transfer factor: Fit", "Fakes transfer factor: Model"
+        "Fakes transfer factor: Fit parameters", "Fakes transfer factor: Systematic"
     ]
 }
 
@@ -1054,19 +1054,19 @@ nuisances = lumi_nuis | {
     #############
     # Fakes
     #############
-    "Fakes transfer factor: Fit": {
+    "Fakes transfer factor: Fit parameters": {
         "name": "fakes_param",
         "type": "shape",
         "kinematic": False,
         "kind": "weight",
         "samples": all_samples,
     },
-    "Fakes transfer factor: Model": {
-        "name": "fakes_model",
+    "Fakes transfer factor: Systematic": {
+        "name": "fakes_systematic",
         "type": "shape",
         "kinematic": False,
         "kind": "mirror",
-        "tag": "fakes_model",
+        "tag": "fakes_systematic",
         "samples": all_samples,
     },
 }
@@ -1279,7 +1279,7 @@ corrections = {
         "kinematic": False,
         "samples": all_samples,
         "related_nuisances": [
-            "Fakes transfer factor: Fit", "Fakes transfer factor: Model"
+            "Fakes transfer factor: Fit parameters", "Fakes transfer factor: Systematic"
         ] 
     },
 }

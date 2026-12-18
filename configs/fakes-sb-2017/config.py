@@ -232,7 +232,7 @@ variables = {
     "mll": {
         "func": lambda events: (events.Lepton[:, 0] + events.Lepton[:, 1]).mass,
         "axis": hist.axis.Variable([40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,
-            120,140,160,180,200,225,250,300,350,400,500,1000], name="mll"),
+            120,140,160,180,200,225,250,300,350,400,500,700,1000], name="mll"),
         "label": "$m_{\\ell\\ell}$",
         "unit": "GeV",
         "xlog": True
@@ -247,17 +247,17 @@ variables = {
     },
     "costhetastar": {
         "func": lambda events: cos_theta_star(events.Lepton[:, 0], events.Lepton[:, 1]),
-        "axis": hist.axis.Regular(50, -1, 1, name="costhetastar"),
+        "axis": hist.axis.Regular(25, -1, 1, name="costhetastar"),
         "label": "$cos\\,\\theta^{\\ast}$"
     },
     "rapll_abs": {
         "func": lambda events: abs((events.Lepton[:, 0] + events.Lepton[:, 1]).rapidity),
-        "axis": hist.axis.Regular(48, 0, 2.4, name="rapll_abs"),
+        "axis": hist.axis.Regular(24, 0, 2.4, name="rapll_abs"),
         "label": "$|y_{\\ell\\ell}|$"
     },
     "triple_diff": {
         "axis": [
-            hist.axis.Variable([40,60,80,100,120,140,160,200,300,500,750,1000,2000], name="mll"),
+            hist.axis.Variable([40,50,60,70,80,90,100,110,120,150,200,300,500,1000], name="mll"),
             hist.axis.Variable([-1.0,-0.5,0.0,0.5,1.0], name="costhetastar"),
             hist.axis.Variable([0.0,0.48,0.96,1.44,2.4], name="rapll_abs"),
         ],

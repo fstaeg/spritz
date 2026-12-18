@@ -1,6 +1,7 @@
 import concurrent.futures
 import os, sys, subprocess
 from copy import deepcopy
+from argparse import ArgumentParser
 
 import matplotlib as mpl, mplhep as hep
 import numpy as np, scipy as sc
@@ -15,14 +16,14 @@ from spritz.utils.plotting_utils import plot_panel, make_plots, setup_fig, setup
 veto = (50, 120)
 
 fit_functions = {
-    "logistic": { 
-        "initial": (2,0.5,200,20), "string": "%.2f + %.2f/(1+exp((m-%.2f)/%.2f)" 
-    },
     "erf": { 
-        "initial": (2,0.5,200,20), "string": "%.2f - %.2f * erf((m-%.2f)/%.2f)" 
+        "initial": (2.0,0.5,200,100), "string": "$%.2f - %.2f \\cdot erf \\left(\\frac{m-%.2f}{%.2f}\\right)$" 
     },
+    # "logistic": { 
+    #     "initial": (2,0.5,200,20), "string": "%.2f + %.2f/(1+exp((m-%.2f)/%.2f)" 
+    # },
     # "exp": { 
-    #     "initial": (1,1,1000), "string": "%.2f + %.2f * exp(-m / %.2f)" 
+    #     "initial": (2.,1.,50.), "string": "$%.2f - %.2f \\cdot erf \\left(\\frac{m-%.2f}{{x}}\\right)$" 
     # },
 }
 
@@ -47,6 +48,9 @@ d["figure.figsize"] = (5, 5)
 d_multidim = deepcopy(d)
 d_multidim["font.size"] = 10
 d_multidim["figure.figsize"] = (10, 10)
+d_fit = deepcopy(hep.style.CMS)
+d_fit["font.size"] = 13
+d_fit["figure.figsize"] = (9, 5)
 
 plt = mpl.pyplot
 plt.style.use(d)
@@ -157,7 +161,7 @@ def plot_combined(
                 "OS": {"histogram": "histo_fakes_os"}, 
                 "SS": {"histogram": "histo_fakes_ss"}
             }, 
-            "yrange": (0.,3.5)
+            "yrange": (0.,4.)
         }
     ]
 
@@ -245,7 +249,10 @@ def fit_ratio(
 
     # setup figure
     npanels = len(fit_functions)
+    plt.style.use(d_fit)
     fig, ax = plt.subplots(npanels, 1, sharex=True, gridspec_kw={"height_ratios": [1]*npanels}, dpi=300)
+    if not isinstance(ax, np.ndarray):
+        ax = np.array([ax])
     fig.tight_layout(pad=-0.5)
     hep.cms.label(f"Preliminary", data=True, lumi=round(analysis_dict.get("lumi"), 2), ax=ax[0], year=analysis_dict.get("plot_label", "Run 2"))
 
@@ -260,12 +267,12 @@ def fit_ratio(
         ndof = len(x[mask]) - model.nfit
 
         # evaluate function at best fit value
-        fit_x = np.linspace(edges[0], edges[-1], 400)
+        fit_x = np.linspace(edges[0], edges[-1], 500)
         fit_y = eval(f"f_{f}")(fit_x, *model.values)
 
         # evaluate uncertainty on best fit
         rng = np.random.default_rng(seed=0)
-        params = rng.multivariate_normal(model.values, model.covariance, size=100)
+        params = rng.multivariate_normal(model.values, model.covariance, size=50000)
         y_random = [eval(f"f_{f}")(fit_x, *p) for p in params]
         fit_yerr = np.std(y_random, axis=0)
 
@@ -289,23 +296,29 @@ def fit_ratio(
             facecolor="red", alpha=0.25
         )
         ax[i].plot(
-            fit_x, fit_y, color="red", 
-            label=fit_functions[f]["string"] % tuple(model.values))
-
-        ax[i].errorbar(
-            x, y, yerr=(ydown, yup), 
-            fmt="o", markersize=4, color="cornflowerblue",
-            label="Data points not used in fit"
+            fit_x, fit_y, color="red", linewidth=2,
+            label=fit_functions[f]["string"] % tuple(model.values),
         )
+
         ax[i].errorbar(
             x[mask], y[mask], yerr=(ydown[mask], yup[mask]),
-            fmt="o", markersize=4, color="black",
+            fmt="o", markersize=6, color="black", linewidth=2,
             label="Data points used in fit"
         )
+        ax[i].errorbar(
+            x[~mask], y[~mask], yerr=(ydown[~mask], yup[~mask]), 
+            fmt="o", markersize=6, color="cornflowerblue", linewidth=2,
+            label="Data points not used in fit"
+        )
 
-        ax[i].legend(loc="upper center", frameon=True, framealpha=0.8, fontsize=6, ncols=3)
+        legend = ax[i].legend(loc="upper center", frameon=True, framealpha=0.9, fontsize=12, ncols=3)
+        legend.get_frame().set_linewidth(0)
         ax[i].set_ylabel("OS / SS")
-        ax[i].set_ylim(0.8, 4.0)
+        ax[i].set_ylim(0.5, 4.)
+        xlabel = variable_dict.get("label", "x")
+        unit = variable_dict.get("unit")
+        if unit is not None:
+            xlabel += f" ({unit})"
         ax[i].set_xlabel(variable_dict.get("label", "x"))
 
 
@@ -353,17 +366,7 @@ def fakes(
     }
     directories["os"] = {k.replace(f"{region}/{variable}/", ""):v for k,v in directories["os"].items()}
     directories["ss"] = {k.replace(f"{region}_ss/{variable}/", ""):v for k,v in directories["ss"].items()}
-    """
-    plot_cfg = {
-        "plot_label": analysis_dict.get("plot_label", "Run-II"),
-        "lumi": analysis_dict.get("lumi"),
-        "variable_label": variable_dict.get("label", variable), 
-        "unit": variable_dict.get("unit"), 
-        "xlog": variable_dict.get("xlog", False),
-        "ylog": variable_dict.get("ylog", True),
-        "axis": variable_dict.get("axis")
-    }
-    """
+
     nuisances["stat"] = {
         "name": "stat",
         "type": "stat",
@@ -435,9 +438,34 @@ def fakes(
             analysis_dict,
             variable_dict,
         )
+
+
+def merge(nominal, systematic, fit_function="erf"):
+    with open(f"../{nominal}/fakes_rw.json", "r") as f:
+        d_nominal = json.load(f)
+    with open(f"../{systematic}/fakes_rw.json", "r") as f:
+        d_systematic = json.load(f)
+    
+    res = {"nominal": d_nominal[fit_function], "systematic": d_systematic[fit_function]}
+
+    with open("fakes_rw_merged.json", "w") as f:
+        json.dump(res, f, indent=2)
+
     
 
 def main():
+    parser = ArgumentParser()
+    parser.add_argument("--fit", action="store_true")
+    parser.add_argument("--plot", action="store_true")
+    parser.add_argument("--merge", action="store_true")
+    parser.add_argument("--nominal", default=None)
+    parser.add_argument("--systematic", default=None)
+    args = parser.parse_args()
+
+    if args.merge:
+        merge(args.nominal, args.systematic)
+        return
+
     analysis_dict = get_analysis_dict()
 
     regions = analysis_dict["regions"]
@@ -447,10 +475,9 @@ def main():
     keep_keys = ["samples", "nuisances", "corrections", "colors", "plot_label", "lumi", "fakes_dict"]
     analysis_dict = { k:v for k,v in analysis_dict.items() if k in keep_keys }
 
-    do_fit = "--fit" in sys.argv
-    do_plots = "--plot" in sys.argv or not do_fit
+    args.plot = args.plot or not args.fit
 
-    if do_plots:
+    if args.plot:
         cmd_mkdir = f"mkdir -p plots_fakes && cp {get_fw_path()}/data/common/index.php plots_fakes/"
         proc = subprocess.Popen(cmd_mkdir, shell=True)
         proc.wait()
@@ -477,8 +504,8 @@ def main():
                         variable,
                         analysis_dict,
                         variable_dict,
-                        do_plots,
-                        do_fit
+                        args.plot,
+                        args.fit
                     )
                 )
         concurrent.futures.wait(tasks)
